@@ -62,8 +62,8 @@ class Drone:
                 self.port = self.connection_str[self.connection_str.index(':')]
             else:
                 self.port = False
-        except Exception: 
-            print('exception idk in intialize_drone() in drone.py')
+        except Exception as err: 
+            print(f'exception idk in intialize_drone() in drone.py {err}')
         
         self.connect_drone(connection_string=self.connection_str, port=self.port)
         

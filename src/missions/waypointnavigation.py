@@ -43,6 +43,7 @@ class   WaypointNavigation:
         return sorted_points
 
     async def upload_mission(self, waypointsFile = None, rtl = True):
+        # print(f'WAYPOINTS FILE: {waypointsFile}')
         waypoints = read_waypoints(waypointsFile) if waypointsFile else read_waypoints(self.waypointsFile)
         if self.custom_points is not None:
             waypoints = self.custom_points

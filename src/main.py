@@ -74,6 +74,7 @@ async def mission_picker(drone: Drone):
             case 0:
                 pass
             case 1:
+                # print(f'READ FILE: {read_file}')
                 waypointNav = WaypointNavigation(drone, read_file)
                 await waypointNav.upload_mission(rtl = mission_rtl)
             case 2:

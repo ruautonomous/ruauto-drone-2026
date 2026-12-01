@@ -27,6 +27,7 @@ async def return_to_launch(drone: Drone):
     home_pos = await drone.get_home_position_deg()
     await wait_for_altitude_decrease(drone, home_pos['alt'], msgname="RTL Handler")
     await mode.set_mode(drone=drone, mode=mode.STABILIZE)
+    await asyncio.sleep(1)
     await disarm_drone(drone)
 
 async def wait_for_altitude_increase(drone: Drone, target_alt, msgname="Increasing Altitude"):
@@ -41,7 +42,7 @@ async def wait_for_altitude_increase(drone: Drone, target_alt, msgname="Increasi
 async def wait_for_altitude_decrease(drone: Drone, target_alt, msgname="Decreasing Altitude"):
     while True:
         current_pos = await drone.get_position_deg()
-        if current_pos['alt'] < (1+drone.threshholdZ)*target_alt:
+        if (current_pos['alt'] < (1+drone.threshholdZ)*target_alt) or (current_pos['alt'] < (1-drone.threshholdZ)*target_alt):
             log_success(msgname=msgname, msg="Decline to target altitude complete!")
             return
         log_system(msg=f"Current Altitude: {current_pos['alt']} | Target Altitude: {target_alt}", msgname=msgname)

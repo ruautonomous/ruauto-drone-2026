@@ -40,9 +40,9 @@ class PackageDrop:
 
     async def upload_mission(self, rtl: bool = True):
         try:
-            asyncio.create_task(self.camera())
-        except Exception:
-            print('error opening camera')
+            await asyncio.create_task(self.camera())
+        except Exception as err:
+            print(f'error opening camera: {err}')
         # asyncio.create_task(self.sim_camera())
         await asyncio.create_task(self.movement_mission(rtl))
         pass
@@ -50,7 +50,10 @@ class PackageDrop:
     async def movement_mission(self, rtl: bool = True):
         #swap back if u need to current: 1.  reposition the gimbal 2. takeoff
         effective_alt = max(self.takeoff_alt, self.MIN_ALT_METERS)
-        await reposition_gimbal(drone=self.drone, pitch=-90)
+        try:
+            await reposition_gimbal(drone=self.drone, pitch=-90)
+        except Exception as err:
+            print(f'Error repositioning gimbal: {err}')
         await takeoff(drone=self.drone, target_alt=effective_alt)
         await reposition_drone_deg(drone=self.drone, coordinates=self.drop_loc)
 
