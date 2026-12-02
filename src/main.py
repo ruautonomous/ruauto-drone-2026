@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from pymavlink.dialects.v20 import common
 
 from utils.drone import Drone
@@ -18,10 +19,13 @@ from missions.packagedelivery import PackageDelivery
 from missions.packagerecovery import PackageRecovery
 from missions.autotests import *
 
+# usage: python main.py [config file]   (sim: python main.py info_files/sim_config.txt)
+CONFIG_FILE = sys.argv[1] if len(sys.argv) > 1 else 'info_files/config.txt'
+
 async def main():
-    config = read_config_file('info_files/config.txt')
+    config = read_config_file(CONFIG_FILE)
     drone = Drone()
-    drone.initialize_drone(parametersFile='info_files/settings.txt', configFile='info_files/config.txt')
+    drone.initialize_drone(parametersFile='info_files/settings.txt', configFile=CONFIG_FILE)
     # mission = Mission(drone=drone, waypointsFile='info_files/waypoints.txt')
     fence = Geofence(drone=drone, geofenceFile=config['fenceFile'])
     await asyncio.gather(
@@ -60,7 +64,8 @@ async def mission_picker(drone: Drone):
         11: "GEOFENCE BREACH"
     }
 
-    mission_files = read_config_file('info_files/mission_files.txt')
+    mission_files = read_config_file(config.get('missionFiles', 'info_files/mission_files.txt'))
+    sim = config.get('sim', 'False').strip().lower() == 'true'
 
     while(missions.__len__() != 0):
         current_mission = missions[0]
@@ -81,16 +86,16 @@ async def mission_picker(drone: Drone):
                 circuitTimeTrial = CircuitTimeTrial(drone, read_file)
                 await circuitTimeTrial.upload_mission(rtl = mission_rtl)
             case 3:
-                targetLocalization = TargetLocalization(drone, read_file, sim =True)
+                targetLocalization = TargetLocalization(drone, read_file, sim=sim)
                 await targetLocalization.upload_mission(rtl = mission_rtl)
                 print('target localization')
             case 4:
-                packageDrop = PackageDrop(drone, read_file)
+                packageDrop = PackageDrop(drone, read_file, sim=sim)
                 await packageDrop.upload_mission(rtl = mission_rtl)
                 print('package drop')
             case 5:
                 print('package delivery')
-                packageDelivery = PackageDelivery(drone=drone, initFile=read_file)
+                packageDelivery = PackageDelivery(drone=drone, initFile=read_file, sim=sim)
                 await packageDelivery.upload_mission(rtl=mission_rtl)
             case 6:
                 print('package recovery')

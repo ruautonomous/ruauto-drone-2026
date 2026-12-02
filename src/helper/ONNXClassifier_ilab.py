@@ -1,4 +1,4 @@
-#import onnxruntime as ort
+import onnxruntime as ort  # only imported in sim mode (TargetLocalization sim=True)
 import numpy as np
 
 class ONNXClassifierWrapper:

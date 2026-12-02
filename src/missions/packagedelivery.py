@@ -17,8 +17,9 @@ from helper.servo_test import *
 
 class PackageDelivery:
     
-    def __init__(self, drone: Drone, initFile = None):
+    def __init__(self, drone: Drone, initFile = None, sim: bool = False):
         self.drone = drone
+        self.sim = sim
         self.file = initFile
         config = read_config_file(file=initFile) if initFile else None
         self.alt = 6 # 4 meters
@@ -28,6 +29,8 @@ class PackageDelivery:
         drop_loc: str = config['drop_loc'] 
         drop_loc = drop_loc.removesuffix('\n').split(',')
         self.drop_loc = [float(drop_loc[0]), float(drop_loc[1])]
+        # seconds the hook servos run for
+        self.hook_time = float(config.get('hook_time', 300))
         #bullseye constraints
         self.MIN_ALT_METERS=15
         self.PIXEL_TOLERANCE = 20
@@ -58,9 +61,9 @@ class PackageDelivery:
             await return_to_launch(self.drone)
         pass
         '''
-        asyncio.create_task(self.camera())
-        # asyncio.create_task(self.sim_camera())
-        await asyncio.create_task(self.movement_mission(rtl))
+        camera_task = asyncio.create_task(self.sim_camera() if self.sim else self.camera())
+        await self.movement_mission(rtl)
+        camera_task.cancel()
         pass
 
     async def movement_mission(self, rtl: bool = True):
@@ -72,23 +75,13 @@ class PackageDelivery:
         await reposition_drone_deg(drone=self.drone, coordinates=self.drop_loc)
 
         print(f'DROP LOC IS {self.drop_loc}')
-        is_centered = False
-        counter = 0
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-        out = cv2.VideoWriter('output.mp4', fourcc, 20.0, (640, 480))
-        while not is_centered:
-            if (counter > (1 / self.SLEEP_WAIT) * 20):
-                break
+        if await self.wait_for_frame() is None:
+            print("Warning: no camera frame. delivering without centering")
+        else:
+            # ~20 seconds of centering attempts
+            await self.center_on_bullseye(max_iterations=20 / self.SLEEP_WAIT)
 
-            out.write(self._get_camera_frame())
-            is_centered = await self.bullseye_mission()
-
-            print(is_centered)
-            counter += 1
-            await asyncio.sleep(self.SLEEP_WAIT)
-
-        await self.turn_hook(sleep=300, opposite=False)
-        out.release()
+        await self.turn_hook(sleep=self.hook_time, opposite=False)
         if rtl:
             await return_to_launch(drone=self.drone)
 
@@ -102,7 +95,7 @@ class PackageDelivery:
         )
         await asyncio.sleep(sleep)
         print('resetting servos')
-        asyncio.gather(
+        await asyncio.gather(
         reset_servo(drone=self.drone, servo_num=1),
         reset_servo(drone=self.drone, servo_num=3)
         )
@@ -159,12 +152,11 @@ class PackageDelivery:
         
         return None
     async def sim_camera(self):
-        cap = cv2.VideoCapture("drone.sdp", cv2.CAP_FFMPEG)
-        #fps = cap.get(cv2.CAP_PROP_FPS)
-
+        from helper.sim_camera import open_sim_camera
+        cap = await asyncio.to_thread(open_sim_camera)
         if not cap.isOpened():
-            print("CRITICAL ERROR: Cannot open camera.")
-            exit()
+            print("CRITICAL ERROR: Cannot open sim camera.")
+            return
 
         print("Camera connected! Waiting for frames...")
 
@@ -196,17 +188,16 @@ class PackageDelivery:
         print("Stream Started. Press 'q' to exit.")
         counter = 0
         while True:
-            ret, frame = cap.read()
+            ret, frame = await asyncio.to_thread(cap.read)
             if not ret:
-
                 print("Empty frame received. Check connections.")
-                if counter >= 15:
-                    await return_to_launch(drone=self.drone)
                 counter += 1
-                break
+                if counter >= 15:
+                    cap.release()
+                    await return_to_launch(drone=self.drone)
+                    return
             else:
-                if counter > 0:
-                    counter = 0
+                counter = 0
                 self.set_camera_frame(frame)
             await asyncio.sleep(1)
 
@@ -259,6 +250,34 @@ class PackageDelivery:
         
         return True
 
+    async def wait_for_frame(self, timeout=10.0):
+        """Waits up to timeout seconds for the first camera frame. Returns the frame or None"""
+        waited = 0.0
+        while self._get_camera_frame() is None and waited < timeout:
+            await asyncio.sleep(0.1)
+            waited += 0.1
+        return self._get_camera_frame()
+
+    async def center_on_bullseye(self, max_iterations):
+        """Runs bullseye_mission until centered or max_iterations, recording the frames to output.mp4"""
+        out = None
+        is_centered = False
+        for _ in range(int(max_iterations)):
+            frame = self._get_camera_frame()
+            if frame is not None:
+                if out is None:
+                    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                    out = cv2.VideoWriter('output.mp4', fourcc, 1 / self.SLEEP_WAIT, (frame.shape[1], frame.shape[0]))
+                out.write(frame)
+            is_centered = await self.bullseye_mission()
+            print(is_centered)
+            if is_centered:
+                break
+            await asyncio.sleep(self.SLEEP_WAIT)
+        if out is not None:
+            out.release()
+        return is_centered
+
     def set_camera_frame(self, frame):
         self.newest_frame = frame
 
@@ -279,9 +298,6 @@ class PackageDelivery:
         Returns True if the drone is successfully centered, False otherwise.
         """
         i = 0
-        # Camera/frame parameters
-        frame_width = 640
-        frame_height = 480
 
         try:
             # 1. DETECTION PHASE - Detect bullseye using concentric circles
@@ -292,6 +308,8 @@ class PackageDelivery:
                 return False
 
             detection_result = self.detect_bullseye(frame)
+
+            frame_height, frame_width = frame.shape[:2]
 
             if detection_result is None:
                 print("No bullseye detected")

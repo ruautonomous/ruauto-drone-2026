@@ -1,0 +1,9 @@
+# SIM ONLY config. run from src/: python -u main.py info_files/sim_config.txt
+# real-drone config stays in config.txt
+connection=tcp:127.0.0.1:5763
+baud=115200
+mission=4
+fenceFile=info_files/fences/sim_mission_fence.txt
+missionFiles=info_files/sim_mission_files.txt
+sim=True
+# mission numbers: 3 - target localization, 4 - package drop, 5 - package delivery (comma list allowed, e.g. 4,5,3)
