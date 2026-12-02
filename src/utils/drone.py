@@ -47,7 +47,7 @@ class Drone:
     def connect_drone(self,connection_string = 'tcp:127.0.0.1:5763', port = False):
         '''This method is used to connect to the drone given the connection string'''
         print(connection_string)
-        self.connection: mavutil.mavtcp = mavutil.mavlink_connection(device=connection_string) # specifying baud rate breaks everything
+        self.connection: mavutil.mavtcp = mavutil.mavlink_connection(device=connection_string, baud=57600) # specifying baud rate breaks everything
         self.connection.wait_heartbeat()
         log_system(msg=f"{bcolors.HEADER} -- Connected to {connection_string} on port {port if port else "NO PORT"} with system id {self.connection.target_system} and component id {self.connection.target_component} --{bcolors.ENDC}", color=bcolors.SUCCESS)
         self.message_stream = MessageStream(self.connection)
