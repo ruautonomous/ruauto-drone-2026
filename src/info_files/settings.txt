@@ -1,5 +1,5 @@
 # this file contains parameters for the drone 
-altitude=5
+altitude=3
 meters=0
 threshhold=1
 threshholdZ=0.3

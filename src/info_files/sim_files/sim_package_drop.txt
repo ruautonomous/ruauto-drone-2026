@@ -1,0 +1,5 @@
+# SIM ONLY (desert_mission world, SITL home -35.3636305,149.1649070). altitudes in METERS
+drop_alt=7
+takeoff_alt=5
+# 5m bullseye at gazebo (0,-40)
+drop_loc=-35.3636210,149.1652294

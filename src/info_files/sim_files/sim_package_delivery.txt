@@ -1,0 +1,8 @@
+# SIM ONLY (desert_mission world). bullseye at gazebo (0,-40)
+drop_loc=-35.3636210,149.1652294
+takeoff_alt=5
+drop_alt=1.5
+unload_alt=5
+servos=1,2
+# seconds the hook servos run (real default is 300)
+hook_time=20

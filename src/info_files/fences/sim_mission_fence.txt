@@ -1,0 +1,6 @@
+# SIM ONLY fence for desert_mission (SITL home -35.3636305,149.1649070)
+# contains home, the bullseye and the target localization search box with >=15m margin
+-35.3631000,149.1638000
+-35.3631000,149.1656000
+-35.3641000,149.1656000
+-35.3641000,149.1638000

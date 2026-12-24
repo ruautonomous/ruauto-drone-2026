@@ -11,7 +11,7 @@ from utils.armdisarm import *
 '''This is for missions for testing the autonomous capabilities of the drone'''
 
 
-async def takeoff_land(drone: Drone, hold_time: int = 30, alt: int = 5):
+async def takeoff_land(drone: Drone, hold_time: int = 5, alt: int = 5):
     '''Mission 10 - Tests takeoff and land'''
     log_system(msgname="Simple Takeoff Land Mission START",msg=f"Test mission started. Takeoff to {alt} meters, hold for {hold_time} seconds and land")
     await takeoff(drone=drone, target_alt=alt)

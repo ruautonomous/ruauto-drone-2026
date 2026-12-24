@@ -1,0 +1,5 @@
+# SIM ONLY search box around the GCPs in desert_mission_randomized.sdf
+-35.3638470,149.1641886
+-35.3633970,149.1641886
+-35.3633970,149.1649611
+-35.3638470,149.1649611
